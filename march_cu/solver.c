@@ -35,6 +35,7 @@
 
 #include "common.h"
 #include "cube.h"
+#include "skip.h"
 #include "distribution.h"
 #include "solver.h"
 #include "equivalence.h"
@@ -500,6 +501,15 @@ void refuteNode () {
   conflicts++; }
 
 int march_solve_rec() {
+#ifdef CUBE
+  /* The decision path trail[0..depth-1] is already covered by the skip list:
+     don't do lookahead, don't split, don't emit anything for this branch. */
+  if (skip_active && mode == CUBE_MODE && skip_match (trail, depth)) {
+    Dnode_setType (current_Dnode, SKIPPED_DNODE);
+    skip_nr_hits++;
+    return UNSAT; }
+#endif
+  if (det_rank) canonicalize_freevars ();
   if (nrofclauses == 0) return SAT;
 
   int branch_literal = 0, _result, _percentage_forced;
@@ -677,6 +687,7 @@ int march_solve_rec() {
 	while( (percentage_forced > 50.0) || (branch_literal == 0) );
 
 	_percentage_forced = percentage_forced;
+	if (det_rank) rank_save (depth);
 
 	if (gah && depth == 0) {
 	    int i; for (i = 1; i <= nrofvars; i++) {
@@ -793,6 +804,7 @@ int march_solve_rec() {
 	    }
 	  }
 
+	if (det_rank) { rank_restore (depth); canonicalize_freevars (); }
 	NODE_START();
 #ifdef BLOCK_PRESELECT
 	set_block_stamps (branch_literal);

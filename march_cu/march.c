@@ -12,6 +12,7 @@
 
 #include "march.h"
 #include "cube.h"
+#include "skip.h"
 #include "common.h"
 #include "equivalence.h"
 #include "lookahead.h"
@@ -50,6 +51,7 @@ int main (int argc, char** argv) {
   cut_rmvar  = 0;
   cubeLimit  = 0;
   strcpy (cubesFile, "/tmp/cubes.icnf");
+  char *skipFile = NULL;
 
   h_min      = H_MIN;
   h_max      = H_MAX;
@@ -90,6 +92,8 @@ int main (int argc, char** argv) {
       printf("   -f <float>    set a down fraction       (default: %4.2f,   fast cubing)\n", fraction);
       printf("   -m <int>      max variable to cube with (default: %4.0f,      no limit)\n", (float) maxvar);
       printf("   -l <int>      limit the number of cubes (default: %4.0f,      no limit)\n", (float) cubeLimit);
+      printf("   -D            deterministic ranks: branching depends only on the path (use with -k)\n");
+      printf("   -k <file>     skip branches whose cube is listed in <file> (\"a l1 l2 .. 0\" lines)\n");
       printf("   -s <int>      seed for heuristics       (default: %4.0f,     no random)\n", (float) seed);
       printf("   -#            #SAT preprocessing only\n\n");
 //      printf("   -v            more verbose output\n\n");
@@ -122,6 +126,8 @@ int main (int argc, char** argv) {
     if (strcmp(argv[i], "-L"  ) == 0) { hardLimit  = strtoul (argv[i+1], NULL, 10); }
     if (strcmp(argv[i], "-s"  ) == 0) { seed       = strtoul (argv[i+1], NULL, 10); }
     if (strcmp(argv[i], "-m"  ) == 0) { maxvar     = strtoul (argv[i+1], NULL, 10); }
+    if (strcmp(argv[i], "-D"  ) == 0) { det_rank   = 1;                }
+    if (strcmp(argv[i], "-k"  ) == 0) { skipFile   = argv[i+1];        }
     if (strcmp(argv[i], "-gah") == 0) { gah       ^= 1;                }
     if (strcmp(argv[i], "-imp") == 0) { addIMP    ^= 1;                }
     if (strcmp(argv[i], "-wfr") == 0) { addWFR    ^= 1;                }
@@ -172,6 +178,11 @@ int main (int argc, char** argv) {
     if (dynamic) printf("c down fraction = %.3f and down exponent = %.3f\n", (float) fraction, (float) downexp);
     if (maxvar) printf("c maximum variable to appear in cubes is %d\n", maxvar);
     printf("c cubes are emitted to %s\n", cubesFile); }
+
+  if (skipFile != NULL) {
+    skip_load (skipFile);
+    if (quiet_mode == 0)
+      printf ("c skipping branches covered by %i cubes read from %s\n", skip_nr_loaded, skipFile); }
 
   if (seed) srand (seed);
 

@@ -8,6 +8,7 @@
 #define	REFUTED_DNODE	4
 #define CUBE_DNODE	5
 #define FILTER_DNODE	6
+#define SKIPPED_DNODE	7   /* branch covered by the skip list: nothing is emitted */
 
 struct Dnode {
   int index;

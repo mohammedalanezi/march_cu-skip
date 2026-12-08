@@ -21,6 +21,7 @@ march_cu: march.o \
 		progressBar.o \
 		resolvent.o \
 		solver.o \
+		skip.o \
 		tree.o
 		$(CC) $(CFLAGS) $(SATTEST) *.o -lm -o march_cu
 
@@ -57,6 +58,11 @@ memory.o: memory.c \
 
 cube.o: cube.c \
 		cube.h \
+		skip.h \
+		common.h
+
+skip.o: skip.c \
+		skip.h \
 		common.h
 
 parser.o: parser.c \

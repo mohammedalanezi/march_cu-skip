@@ -11,6 +11,7 @@
 
 #include "cube.h"
 #include "common.h"
+#include "skip.h"
 
 FILE *cubes;
 
@@ -82,6 +83,7 @@ void init_assumptions () {
     Dnodes[i].type     = 0; } }
 
 void printWeights (struct Dnode Dnode) {
+  if (Dnode.type == SKIPPED_DNODE) return;
   if (Dnode.type == REFUTED_DNODE) {
     num_refuted++;
     sum_refuted += (long long) Dnode.weight; }
@@ -93,8 +95,12 @@ void printWeights (struct Dnode Dnode) {
     printWeights (Dnodes[Dnode.right]); } }
 
 void printDecisionNode (struct Dnode Dnode, int depth, int discrepancies, int target) {
+  if (Dnode.type == SKIPPED_DNODE) return;
   if (Dnode.type != INTERNAL_DNODE) {
     if ((target == -1) || (discrepancies == target)) {
+      if (skip_active && skip_match (cubeTrail, depth)) {
+        skip_nr_hits++;   /* e.g. a leaf refuted by unit propagation that a previous run already emitted */
+        return; }
       _nr_cubes++;
       fprintf (cubes, "a ");
       int i; for (i = 0; i < depth; i++)
@@ -139,7 +145,8 @@ void filterTree (int limit) {
     filter[max] = Dnodes[filter[max]].left; }
 
   for (i = 0; i < t; i++)
-    Dnodes[filter[i]].type = FILTER_DNODE; }
+    if (Dnodes[filter[i]].type != SKIPPED_DNODE)
+      Dnodes[filter[i]].type = FILTER_DNODE; }
 
 void printDecisionTree () {
   if (mode == PLAIN_MODE) return;
@@ -181,7 +188,9 @@ void printDecisionTree () {
       printDecisionNode (Dnodes[1], 0, 0, target++); }
     while (_nr_cubes != nr_cubes); }
     else printDecisionNode (Dnodes[1], 0, 0, -1);
-  if (quiet_mode == 0)
-    fclose (cubes);
+  if (quiet_mode == 0) {
+    if (skip_active)
+      printf ("c cubes emitted %i, branches skipped by skip list %lli\n", _nr_cubes, skip_nr_hits);
+    fclose (cubes); }
   free (cubeTrail);
 }
